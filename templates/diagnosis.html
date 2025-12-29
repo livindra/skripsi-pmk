@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pakar Diagnosis PMK pada Sapi</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #2c5530;
+            --secondary-color: #73a580;
+            --accent-color: #f5a623;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7f6;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .navbar-brand i {
+            color: var(--accent-color);
+        }
+        
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 60px 0;
+            border-radius: 0 0 20px 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .hero-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 15px 20px;
+        }
+        
+        .card-header.bg-warning {
+            background-color: var(--warning-color) !important;
+        }
+        
+        .card-header.bg-success {
+            background-color: var(--success-color) !important;
+        }
+        
+        .card-header.bg-info {
+            background-color: var(--info-color) !important;
+        }
+        
+        .symptom-item {
+            border-left: 4px solid var(--secondary-color);
+            padding-left: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .symptom-item:hover {
+            background-color: #f0f7f2;
+            transform: translateX(5px);
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--secondary-color);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background-color: #f8f9fa;
+        }
+        
+        .upload-area:hover {
+            background-color: #f0f7f2;
+            border-color: var(--primary-color);
+        }
+        
+        .upload-icon {
+            font-size: 4rem;
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .confidence-badge {
+            font-size: 1rem;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        
+        .severity-badge {
+            font-size: 0.9rem;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        
+        .recommendation-item {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            background-color: #f8f9fa;
+            border-left: 4px solid var(--success-color);
+            border-radius: 5px;
+        }
+        
+        .history-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--secondary-color);
+            background-color: white;
+            border-radius: 5px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .history-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .tab-content {
+            padding: 20px 0;
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stats-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .loading-spinner {
+            display: none;
+        }
+        
+        .footer {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 30px 0;
+            margin-top: 50px;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #1e3a24;
+            border-color: #1e3a24;
+        }
+        
+        .btn-accent {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+        
+        .btn-accent:hover {
+            background-color: #e69500;
+            border-color: #e69500;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+            
+            .hero-section {
+                padding: 40px 0;
+            }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--secondary-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--primary-color);">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-cow me-2"></i> PMK Diagnosis System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#home" data-bs-toggle="tab">
+                            <i class="fas fa-home me-1"></i> Beranda
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#diagnosis" data-bs-toggle="tab">
+                            <i class="fas fa-stethoscope me-1"></i> Diagnosis
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#history" data-bs-toggle="tab">
+                            <i class="fas fa-history me-1"></i> Riwayat
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#info" data-bs-toggle="tab">
+                            <i class="fas fa-info-circle me-1"></i> Informasi
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h1 class="hero-title">Sistem Pakar Diagnosis Penyakit Mulut dan Kuku (PMK) pada Sapi</h1>
+                    <p class="lead">Menggunakan Image Processing dan Metode Forward Chaining untuk diagnosa yang akurat</p>
+                </div>
+                <div class="col-lg-4 text-center">
+                    <i class="fas fa-cow" style="font-size: 8rem; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="tab-content">
+            <!-- Home Tab -->
+            <div class="tab-pane fade show active" id="home">
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card stats-card">
+                            <div class="stats-number" id="totalDiagnoses">0</div>
+                            <div class="stats-label">Total Diagnosis</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card stats-card">
+                            <div class="stats-number" id="todayDiagnoses">0</div>
+                            <div class="stats-label">Hari Ini</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card stats-card">
+                            <div class="stats-number" id="avgConfidence">0%</div>
+                            <div class="stats-label">Rata-rata Akurasi</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-play-circle me-2"></i> Mulai Diagnosis Cepat
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">Diagnosa PMK dalam 3 Langkah</h5>
+                                <div class="row text-center">
+                                    <div class="col-md-4 mb-3">
+                                        <div class="p-3 border rounded">
+                                            <div class="mb-3">
+                                                <i class="fas fa-upload fa-2x text-primary"></i>
+                                            </div>
+                                            <h6>1. Upload Gambar</h6>
+                                            <p class="small text-muted">Unggah gambar sapi untuk analisis otomatis</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="p-3 border rounded">
+                                            <div class="mb-3">
+                                                <i class="fas fa-check-circle fa-2x text-primary"></i>
+                                            </div>
+                                            <h6>2. Pilih Gejala</h6>
+                                            <p class="small text-muted">Centang gejala yang teramati</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <div class="p-3 border rounded">
+                                            <div class="mb-3">
+                                                <i class="fas fa-file-medical-alt fa-2x text-primary"></i>
+                                            </div>
+                                            <h6>3. Dapatkan Hasil</h6>
+                                            <p class="small text-muted">Terima diagnosis dan rekomendasi</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center mt-4">
+                                    <a href="#diagnosis" class="btn btn-primary btn-lg" data-bs-toggle="tab">
+                                        <i class="fas fa-rocket me-2"></i> Mulai Diagnosis Sekarang
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header bg-info">
+                                <i class="fas fa-lightbulb me-2"></i> Fakta PMK
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-unstyled">
+                                    <li class="mb-3">
+                                        <i class="fas fa-virus text-danger me-2"></i>
+                                        <strong>Virus PMK</strong> dapat bertahan di lingkungan hingga 28 hari
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-tachometer-alt text-warning me-2"></i>
+                                        Masa inkubasi: <strong>2-14 hari</strong>
+                                    </li>
+                                    <li class="mb-3">
+                                        <i class="fas fa-temperature-high text-danger me-2"></i>
+                                        Demam bisa mencapai <strong>41°C</strong>
+                                    </li>
+                                    <li>
+                                        <i class="fas fa-syringe text-success me-2"></i>
+                                        Vaksinasi efektif mencegah <strong>80-90%</strong> kasus
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnosis Tab -->
+            <div class="tab-pane fade" id="diagnosis">
+                <div class="row">
+                    <!-- Left Column: Image Upload -->
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-image me-2"></i> Analisis Gambar Sapi
+                            </div>
+                            <div class="card-body">
+                                <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+                                    <div class="upload-icon">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                    </div>
+                                    <h5>Drag & Drop Gambar Sapi</h5>
+                                    <p class="text-muted">atau klik untuk memilih file</p>
+                                    <p class="small">Format: JPG, PNG, JPEG (Maks. 5MB)</p>
+                                    <input type="file" id="imageInput" accept="image/*" class="d-none">
+                                    <button class="btn btn-primary mt-3">
+                                        <i class="fas fa-folder-open me-2"></i> Pilih File
+                                    </button>
+                                </div>
+                                
+                                <!-- Image Preview -->
+                                <div class="text-center mt-4">
+                                    <img id="imagePreview" class="image-preview" alt="Preview">
+                                </div>
+                                
+                                <!-- Processing Results -->
+                                <div id="imageResults" class="mt-4" style="display: none;">
+                                    <h5><i class="fas fa-search me-2"></i> Hasil Analisis Gambar</h5>
+                                    <div class="alert alert-info">
+                                        <div id="analysisResult"></div>
+                                    </div>
+                                    <div class="alert alert-success">
+                                        <h6><i class="fas fa-bullseye me-2"></i> Gejala Terdeteksi:</h6>
+                                        <div id="detectedSymptomsList"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column: Symptoms Selection -->
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-clipboard-check me-2"></i> Pilih Gejala yang Ditemukan
+                            </div>
+                            <div class="card-body">
+                                <!-- Auto-detected symptoms -->
+                                <div id="autoSymptomsSection" class="mb-4" style="display: none;">
+                                    <h6 class="text-success">
+                                        <i class="fas fa-robot me-2"></i> Gejala Terdeteksi Otomatis:
+                                    </h6>
+                                    <div id="autoSymptoms" class="mb-3"></div>
+                                </div>
+                                
+                                <!-- Manual symptoms selection -->
+                                <h6 class="mb-3">
+                                    <i class="fas fa-user-check me-2"></i> Pilih Gejala Tambahan:
+                                </h6>
+                                <div id="symptomsList" class="row">
+                                    <!-- Symptoms will be loaded here -->
+                                </div>
+                                
+                                <!-- Additional Information -->
+                                <div class="mt-4">
+                                    <label class="form-label">
+                                        <i class="fas fa-info-circle me-2"></i> Informasi Tambahan:
+                                    </label>
+                                    <textarea id="additionalInfo" class="form-control" rows="3" 
+                                              placeholder="Masukkan informasi tambahan seperti umur sapi, riwayat vaksinasi, jumlah ternak yang sakit, dll."></textarea>
+                                </div>
+                                
+                                <!-- Diagnosis Button -->
+                                <div class="text-center mt-4">
+                                    <button id="diagnoseBtn" class="btn btn-primary btn-lg" onclick="performDiagnosis()" disabled>
+                                        <i class="fas fa-stethoscope me-2"></i> Mulai Diagnosis
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-lg ms-2" onclick="clearForm()">
+                                        <i class="fas fa-redo me-2"></i> Reset
+                                    </button>
+                                </div>
+                                
+                                <!-- Loading Spinner -->
+                                <div id="loadingSpinner" class="text-center mt-4 loading-spinner">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2">Menganalisis gejala dan melakukan diagnosis...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Diagnosis Results -->
+                <div id="diagnosisResult" class="mt-4" style="display: none;">
+                    <!-- Results will be displayed here -->
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div class="tab-pane fade" id="history">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-history me-2"></i> Riwayat Diagnosis
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="text" id="searchHistory" class="form-control" placeholder="Cari berdasarkan ID kasus atau diagnosis...">
+                                </div>
+                                <div class="col-md-6 text-end">
+                                    <button class="btn btn-outline-primary" onclick="loadHistory()">
+                                        <i class="fas fa-sync-alt me-2"></i> Refresh
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="historyList">
+                            <!-- History items will be loaded here -->
+                            <div class="text-center py-5">
+                                <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                                <p>Belum ada riwayat diagnosis.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Information Tab -->
+            <div class="tab-pane fade" id="info">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-info-circle me-2"></i> Informasi Penyakit Mulut dan Kuku (PMK)
+                            </div>
+                            <div class="card-body">
+                                <h4>Apa itu PMK?</h4>
+                                <p>Penyakit Mulut dan Kuku (PMK) adalah penyakit viral yang sangat menular pada hewan berkuku belah seperti sapi, kerbau, kambing, domba, dan babi. Penyakit ini disebabkan oleh virus dari genus <em>Aphthovirus</em> dan dapat menyebabkan kerugian ekonomi yang signifikan.</p>
+                                
+                                <h4 class="mt-4">Gejala Klinis PMK pada Sapi:</h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item">
+                                                <i class="fas fa-thermometer-full text-danger me-2"></i>
+                                                Demam tinggi (40-41°C)
+                                            </li>
+                                            <li class="list-group-item">
+                                                <i class="fas fa-tint text-danger me-2"></i>
+                                                Air liur berlebihan
+                                            </li>
+                                            <li class="list-group-item">
+                                                <i class="fas fa-utensils text-warning me-2"></i>
+                                                Penurunan nafsu makan
+                                            </li>
+                                            <li class="list-group-item">
+                                                <i class="fas fa-weight text-warning me-2"></i>
+                                                Penurunan berat badan
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item">
+                                                <i class="fas fa-procedures text-danger me-2"></i>
+                                                Luka pada mulut dan lidah
+                                            </li>
+                                            <li class="list-group-item">
+                                                <i class="fas fa-shoe-prints text-danger me-2"></i>
+                                                Luka pada kuku
+                                            </li>
+                                            <li class="list-group-item">
+                                                <i class="fas fa-walking text-warning me-2"></i>
+                                                Kepincangan
+                                            </li>
+                                            <li class="list-group-item">
+                                                <i class="fas fa-tint-slash text-warning me-2"></i>
+                                                Penurunan produksi susu
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <h4 class="mt-4">Penanganan dan Pencegahan:</h4>
+                                <div class="alert alert-success">
+                                    <h5><i class="fas fa-shield-alt me-2"></i> Tindakan Pencegahan:</h5>
+                                    <ul>
+                                        <li>Vaksinasi rutin setiap 6 bulan</li>
+                                        <li>Biosekuriti ketat di peternakan</li>
+                                        <li>Karantina ternak baru minimal 2 minggu</li>
+                                        <li>Desinfeksi kendaraan dan peralatan</li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="alert alert-warning">
+                                    <h5><i class="fas fa-first-aid me-2"></i> Tindakan Penanganan:</h5>
+                                    <ul>
+                                        <li>Isolasi hewan yang terinfeksi</li>
+                                        <li>Berikan pakan lunak dan air bersih</li>
+                                        <li>Perawatan luka dengan antiseptik</li>
+                                        <li>Konsultasi dengan dokter hewan</li>
+                                        <li>Pelaporan ke dinas peternakan</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header bg-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i> Penting!
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-danger">
+                                    <h6><i class="fas fa-skull-crossbones me-2"></i> Waspada!</h6>
+                                    <p class="small">PMK dapat menyebabkan kematian pada anak sapi hingga 50%.</p>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <h6><i class="fas fa-phone-alt me-2"></i> Kontak Darurat</h6>
+                                    <p class="small mb-1"><strong>Dinas Peternakan:</strong> 1500-xxx</p>
+                                    <p class="small mb-1"><strong>Dokter Hewan:</strong> 0812-xxxx-xxxx</p>
+                                    <p class="small"><strong>Posko PMK:</strong> 119</p>
+                                </div>
+                                
+                                <div class="alert alert-success">
+                                    <h6><i class="fas fa-chart-line me-2"></i> Statistik</h6>
+                                    <p class="small mb-1">Mortalitas dewasa: 1-5%</p>
+                                    <p class="small mb-1">Mortalitas anak: 20-50%</p>
+                                    <p class="small">Penularan: Sangat cepat</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-cow me-2"></i> Sistem Diagnosis PMK</h5>
+                    <p>Sistem pakar untuk diagnosis dini Penyakit Mulut dan Kuku pada sapi menggunakan teknologi image processing dan forward chaining.</p>
+                </div>
+                <div class="col-md-3">
+                    <h5>Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="#home" class="text-white" data-bs-toggle="tab">Beranda</a></li>
+                        <li><a href="#diagnosis" class="text-white" data-bs-toggle="tab">Diagnosis</a></li>
+                        <li><a href="#history" class="text-white" data-bs-toggle="tab">Riwayat</a></li>
+                        <li><a href="#info" class="text-white" data-bs-toggle="tab">Informasi</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h5>Kontak</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-envelope me-2"></i> info@pmkdiagnosis.id</li>
+                        <li><i class="fas fa-phone me-2"></i> (021) 1234-5678</li>
+                        <li><i class="fas fa-map-marker-alt me-2"></i> Jakarta, Indonesia</li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="bg-white">
+            <div class="text-center">
+                <p class="mb-0">&copy; 2023 Sistem Pakar Diagnosis PMK. Semua hak dilindungi.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        // Global variables
+        let detectedSymptoms = [];
+        let selectedSymptoms = [];
+        let currentDiagnosis = null;
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSymptoms();
+            loadHistory();
+            loadStats();
+            
+            // Setup image upload
+            setupImageUpload();
+            
+            // Setup tab switching
+            setupTabs();
+            
+            // Load symptoms from backend
+            fetchSymptoms();
+        });
+        
+        // Load symptoms from backend
+        function fetchSymptoms() {
+            fetch('/api/symptoms')
+                .then(response => response.json())
+                .then(symptoms => {
+                    const container = document.getElementById('symptomsList');
+                    container.innerHTML = '';
+                    
+                    symptoms.forEach(symptom => {
+                        const col = document.createElement('div');
+                        col.className = 'col-md-6';
+                        col.innerHTML = `
+                            <div class="form-check mb-3">
+                                <input class="form-check-input symptom-checkbox" type="checkbox" 
+                                       value="${symptom.id}" id="symptom_${symptom.id}"
+                                       onchange="updateSelectedSymptoms()">
+                                <label class="form-check-label" for="symptom_${symptom.id}">
+                                    ${symptom.name}
+                                    <span class="badge bg-secondary float-end">${symptom.category}</span>
+                                </label>
+                            </div>
+                        `;
+                        container.appendChild(col);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading symptoms:', error);
+                });
+        }
+        
+        // Setup image upload functionality
+        function setupImageUpload() {
+            const imageInput = document.getElementById('imageInput');
+            const uploadArea = document.getElementById('uploadArea');
+            
+            // Handle file selection
+            imageInput.addEventListener('change', function(e) {
+                handleImageUpload(e.target.files[0]);
+            });
+            
+            // Drag and drop functionality
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.style.borderColor = 'var(--primary-color)';
+                uploadArea.style.backgroundColor = '#f0f7f2';
+            });
+            
+            uploadArea.addEventListener('dragleave', function() {
+                uploadArea.style.borderColor = 'var(--secondary-color)';
+                uploadArea.style.backgroundColor = '#f8f9fa';
+            });
+            
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.style.borderColor = 'var(--secondary-color)';
+                uploadArea.style.backgroundColor = '#f8f9fa';
+                
+                if (e.dataTransfer.files.length) {
+                    handleImageUpload(e.dataTransfer.files[0]);
+                }
+            });
+        }
+        
+        // Handle image upload and processing
+        function handleImageUpload(file) {
+            if (!file) return;
+            
+            if (!file.type.match('image.*')) {
+                showAlert('Silakan pilih file gambar (JPG, PNG, JPEG)', 'danger');
+                return;
+            }
+            
+            if (file.size > 5 * 1024 * 1024) {
+                showAlert('Ukuran file maksimal 5MB', 'danger');
+                return;
+            }
+            
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('imagePreview');
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                
+                // Process image
+                processImage(file);
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // Process image through backend
+        function processImage(file) {
+            showLoading(true, 'Menganalisis gambar...');
+            
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            fetch('/api/process-image', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                showLoading(false);
+                
+                if (data.success) {
+                    // Show processed image
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = data.processed_image;
+                    
+                    // Show analysis results
+                    document.getElementById('imageResults').style.display = 'block';
+                    document.getElementById('analysisResult').innerHTML = `
+                        <i class="fas fa-chart-bar me-2"></i> ${data.analysis}
+                    `;
+                    
+                    // Show detected symptoms
+                    detectedSymptoms = data.detected_symptoms;
+                    const symptomNames = data.detected_symptom_names || [];
+                    
+                    let symptomsHTML = '';
+                    if (symptomNames.length > 0) {
+                        symptomNames.forEach(name => {
+                            symptomsHTML += `<span class="badge bg-success me-2 mb-2">${name}</span>`;
+                        });
+                    } else {
+                        symptomsHTML = '<em>Tidak ada gejala spesifik yang terdeteksi</em>';
+                    }
+                    
+                    document.getElementById('detectedSymptomsList').innerHTML = symptomsHTML;
+                    
+                    // Show auto-detected symptoms section
+                    const autoSection = document.getElementById('autoSymptomsSection');
+                    autoSection.style.display = 'block';
+                    
+                    let autoSymptomsHTML = '';
+                    detectedSymptoms.forEach(symptomId => {
+                        autoSymptomsHTML += `
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" 
+                                       value="${symptomId}" id="auto_${symptomId}" checked disabled>
+                                <label class="form-check-label" for="auto_${symptomId}">
+                                    ${symptomNames.find(name => name.includes(symptomId.substring(1))) || symptomId}
+                                    <span class="badge bg-info ms-2">Otomatis</span>
+                                </label>
+                            </div>
+                        `;
+                    });
+                    document.getElementById('autoSymptoms').innerHTML = autoSymptomsHTML;
+                    
+                    // Auto-check detected symptoms in manual list
+                    detectedSymptoms.forEach(symptomId => {
+                        const checkbox = document.getElementById(`symptom_${symptomId}`);
+                        if (checkbox) {
+                            checkbox.checked = true;
+                        }
+                    });
+                    
+                    // Enable diagnose button
+                    document.getElementById('diagnoseBtn').disabled = false;
+                    
+                    updateSelectedSymptoms();
+                    
+                    showAlert('Analisis gambar berhasil!', 'success');
+                } else {
+                    showAlert('Gagal menganalisis gambar: ' + data.error, 'danger');
+                }
+            })
+            .catch(error => {
+                showLoading(false);
+                showAlert('Error: ' + error.message, 'danger');
+            });
+        }
+        
+        // Update selected symptoms list
+        function updateSelectedSymptoms() {
+            selectedSymptoms = [...detectedSymptoms];
+            
+            // Add manually selected symptoms
+            document.querySelectorAll('.symptom-checkbox:checked').forEach(checkbox => {
+                if (!selectedSymptoms.includes(checkbox.value)) {
+                    selectedSymptoms.push(checkbox.value);
+                }
+            });
+            
+            // Update button state
+            const diagnoseBtn = document.getElementById('diagnoseBtn');
+            diagnoseBtn.disabled = selectedSymptoms.length === 0;
+            
+            if (selectedSymptoms.length > 0) {
+                diagnoseBtn.innerHTML = `<i class="fas fa-stethoscope me-2"></i> Diagnosis (${selectedSymptoms.length} gejala)`;
+            } else {
+                diagnoseBtn.innerHTML = `<i class="fas fa-stethoscope me-2"></i> Mulai Diagnosis`;
+            }
+        }
+        
+        // Perform diagnosis
+        function performDiagnosis() {
+            if (selectedSymptoms.length === 0) {
+                showAlert('Silakan pilih gejala terlebih dahulu', 'warning');
+                return;
+            }
+            
+            showLoading(true, 'Menganalisis gejala dan melakukan diagnosis...');
+            
+            const additionalInfo = {
+                image_uploaded: detectedSymptoms.length > 0,
+                notes: document.getElementById('additionalInfo').value,
+                timestamp: new Date().toISOString()
+            };
+            
+            fetch('/api/diagnose', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    symptoms: selectedSymptoms,
+                    additional_info: additionalInfo
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                showLoading(false);
+                
+                if (data.error) {
+                    showAlert('Error: ' + data.error, 'danger');
+                    return;
+                }
+                
+                currentDiagnosis = data;
+                displayDiagnosisResult(data);
+                loadHistory(); // Refresh history
+                loadStats(); // Refresh stats
+                
+                showAlert('Diagnosis berhasil!', 'success');
+                
+                // Scroll to results
+                document.getElementById('diagnosisResult').scrollIntoView({ behavior: 'smooth' });
+            })
+            .catch(error => {
+                showLoading(false);
+                showAlert('Error: ' + error.message, 'danger');
+            });
+        }
+        
+        // Display diagnosis result
+        function displayDiagnosisResult(data) {
+            const resultDiv = document.getElementById('diagnosisResult');
+            
+            let severityBadge = '';
+            switch(data.severity_color) {
+                case 'danger':
+                    severityBadge = `<span class="badge bg-danger severity-badge">${data.severity}</span>`;
+                    break;
+                case 'warning':
+                    severityBadge = `<span class="badge bg-warning severity-badge">${data.severity}</span>`;
+                    break;
+                case 'info':
+                    severityBadge = `<span class="badge bg-info severity-badge">${data.severity}</span>`;
+                    break;
+                default:
+                    severityBadge = `<span class="badge bg-secondary severity-badge">${data.severity}</span>`;
+            }
+            
+            let matchedSymptomsHTML = '';
+            if (data.matched_symptoms && data.matched_symptoms.length > 0) {
+                data.matched_symptoms.forEach(symptomId => {
+                    const symptom = SYMPTOMS_DATA.find(s => s.id === symptomId);
+                    if (symptom) {
+                        matchedSymptomsHTML += `
+                            <span class="badge bg-primary me-2 mb-2">
+                                <i class="fas fa-check-circle me-1"></i> ${symptom.name}
+                            </span>
+                        `;
+                    }
+                });
+            }
+            
+            let recommendationsHTML = '';
+            if (data.recommendations && data.recommendations.length > 0) {
+                data.recommendations.forEach((rec, index) => {
+                    recommendationsHTML += `
+                        <div class="recommendation-item">
+                            <div class="d-flex">
+                                <span class="badge bg-success me-3">${index + 1}</span>
+                                <span>${rec}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0"><i class="fas fa-file-medical-alt me-2"></i> Hasil Diagnosis</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-8">
+                                <h3>${data.disease}</h3>
+                                <p class="text-muted">${data.description}</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <div class="display-4 fw-bold text-primary">${data.confidence}%</div>
+                                <div class="text-muted">Tingkat Kepercayaan</div>
+                                ${severityBadge}
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5><i class="fas fa-list-check me-2"></i> Gejala yang Cocok</h5>
+                                <div class="p-3 bg-light rounded">
+                                    ${matchedSymptomsHTML || '<em>Tidak ada gejala yang cocok</em>'}
+                                </div>
+                                <div class="mt-2 text-muted">
+                                    <small>${data.matched_count || 0} dari ${data.total_symptoms || 0} gejala cocok dengan pola PMK</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5><i class="fas fa-clipboard-list me-2"></i> Rekomendasi Penanganan</h5>
+                                ${recommendationsHTML || '<p>Tidak ada rekomendasi spesifik</p>'}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white">
+                                        <i class="fas fa-info-circle me-2"></i> Informasi Diagnosis
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>ID Kasus:</strong> ${data.case_id || 'N/A'}</p>
+                                        <p><strong>Tanggal:</strong> ${data.date || 'N/A'}</p>
+                                        <p><strong>Aturan Digunakan:</strong> ${data.rule_used || 'Tidak ada'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-warning text-white">
+                                        <i class="fas fa-download me-2"></i> Aksi
+                                    </div>
+                                    <div class="card-body text-center">
+                                        <button class="btn btn-primary me-2" onclick="saveDiagnosis()">
+                                            <i class="fas fa-save me-2"></i> Simpan
+                                        </button>
+                                        <button class="btn btn-success me-2" onclick="exportDiagnosis(${data.id})" ${!data.id ? 'disabled' : ''}>
+                                            <i class="fas fa-file-export me-2"></i> Export
+                                        </button>
+                                        <button class="btn btn-outline-secondary" onclick="printDiagnosis()">
+                                            <i class="fas fa-print me-2"></i> Cetak
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            resultDiv.style.display = 'block';
+        }
+        
+        // Load diagnosis history
+        function loadHistory() {
+            fetch('/api/history')
+                .then(response => response.json())
+                .then(history => {
+                    const container = document.getElementById('historyList');
+                    
+                    if (history.length === 0) {
+                        container.innerHTML = `
+                            <div class="text-center py-5">
+                                <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                                <p>Belum ada riwayat diagnosis.</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    let historyHTML = '';
+                    history.forEach(item => {
+                        let confidenceColor = 'bg-secondary';
+                        if (item.confidence >= 80) confidenceColor = 'bg-success';
+                        else if (item.confidence >= 60) confidenceColor = 'bg-warning';
+                        else if (item.confidence > 0) confidenceColor = 'bg-danger';
+                        
+                        historyHTML += `
+                            <div class="history-item" onclick="viewHistory(${item.id})">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="mb-1">${item.disease}</h6>
+                                        <p class="text-muted mb-0">
+                                            <small><i class="far fa-calendar me-1"></i> ${item.date}</small>
+                                            <small class="ms-3"><i class="fas fa-hashtag me-1"></i> ${item.case_id}</small>
+                                        </p>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge ${confidenceColor} confidence-badge">${item.confidence}%</span>
+                                        <div class="mt-2">
+                                            <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); exportDiagnosis(${item.id})">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.innerHTML = historyHTML;
+                })
+                .catch(error => {
+                    console.error('Error loading history:', error);
+                });
+        }
+        
+        // View history detail
+        function viewHistory(historyId) {
+            showLoading(true, 'Memuat detail diagnosis...');
+            
+            fetch(`/api/history/${historyId}`)
+                .then(response => response.json())
+                .then(data => {
+                    showLoading(false);
+                    
+                    if (data.error) {
+                        showAlert('Error: ' + data.error, 'danger');
+                        return;
+                    }
+                    
+                    // Switch to diagnosis tab
+                    const diagnosisTab = document.querySelector('a[href="#diagnosis"]');
+                    if (diagnosisTab) {
+                        new bootstrap.Tab(diagnosisTab).show();
+                    }
+                    
+                    // Display diagnosis result
+                    currentDiagnosis = data;
+                    displayDiagnosisResult(data);
+                    
+                    showAlert('Detail diagnosis dimuat!', 'success');
+                })
+                .catch(error => {
+                    showLoading(false);
+                    showAlert('Error: ' + error.message, 'danger');
+                });
+        }
+        
+        // Load system statistics
+        function loadStats() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(stats => {
+                    document.getElementById('totalDiagnoses').textContent = stats.total_diagnoses;
+                    document.getElementById('todayDiagnoses').textContent = stats.today_diagnoses;
+                    document.getElementById('avgConfidence').textContent = stats.average_confidence + '%';
+                })
+                .catch(error => {
+                    console.error('Error loading stats:', error);
+                });
+        }
+        
+        // Export diagnosis report
+        function exportDiagnosis(historyId) {
+            if (!historyId) {
+                if (currentDiagnosis && currentDiagnosis.id) {
+                    historyId = currentDiagnosis.id;
+                } else {
+                    showAlert('Tidak ada diagnosis yang dapat diexport', 'warning');
+                    return;
+                }
+            }
+            
+            window.open(`/api/export/${historyId}`, '_blank');
+        }
+        
+        // Save diagnosis
+        function saveDiagnosis() {
+            showAlert('Diagnosis telah disimpan ke riwayat', 'success');
+        }
+        
+        // Print diagnosis
+        function printDiagnosis() {
+            window.print();
+        }
+        
+        // Clear form
+        function clearForm() {
+            // Clear image
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('imageResults').style.display = 'none';
+            document.getElementById('autoSymptomsSection').style.display = 'none';
+            document.getElementById('imageInput').value = '';
+            
+            // Clear symptoms selection
+            document.querySelectorAll('.symptom-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('autoSymptoms').innerHTML = '';
+            
+            // Clear additional info
+            document.getElementById('additionalInfo').value = '';
+            
+            // Clear results
+            document.getElementById('diagnosisResult').style.display = 'none';
+            
+            // Reset variables
+            detectedSymptoms = [];
+            selectedSymptoms = [];
+            currentDiagnosis = null;
+            
+            // Update button
+            document.getElementById('diagnoseBtn').disabled = true;
+            document.getElementById('diagnoseBtn').innerHTML = '<i class="fas fa-stethoscope me-2"></i> Mulai Diagnosis';
+            
+            showAlert('Form berhasil direset', 'info');
+        }
+        
+        // Setup tab switching
+        function setupTabs() {
+            const tabEls = document.querySelectorAll('a[data-bs-toggle="tab"]');
+            tabEls.forEach(tabEl => {
+                tabEl.addEventListener('shown.bs.tab', function(event) {
+                    // Load content when tab is shown
+                    const targetId = event.target.getAttribute('href').substring(1);
+                    
+                    if (targetId === 'history') {
+                        loadHistory();
+                    } else if (targetId === 'home') {
+                        loadStats();
+                    }
+                });
+            });
+        }
+        
+        // Show loading spinner
+        function showLoading(show, message = '') {
+            const spinner = document.getElementById('loadingSpinner');
+            if (show) {
+                if (message) {
+                    spinner.querySelector('p').textContent = message;
+                }
+                spinner.style.display = 'block';
+            } else {
+                spinner.style.display = 'none';
+            }
+        }
+        
+        // Show alert message
+        function showAlert(message, type) {
+            // Create alert element
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // Insert at top of container
+            const container = document.querySelector('.container');
+            if (container) {
+                container.insertBefore(alertDiv, container.firstChild);
+                
+                // Auto remove after 5 seconds
+                setTimeout(() => {
+                    if (alertDiv.parentNode) {
+                        alertDiv.remove();
+                    }
+                }, 5000);
+            }
+        }
+        
+        // For demonstration, create some initial symptoms data
+        const SYMPTOMS_DATA = [
+            {"id": "G01", "name": "Demam tinggi (≥40°C)", "category": "umum"},
+            {"id": "G02", "name": "Lepuh pada mulut/lidah", "category": "spesifik"},
+            {"id": "G03", "name": "Lepuh pada gusi", "category": "spesifik"},
+            {"id": "G04", "name": "Lepuh pada moncong", "category": "spesifik"},
+            {"id": "G05", "name": "Luka pada kuku/teracak", "category": "spesifik"},
+            {"id": "G06", "name": "Air liur berlebihan", "category": "spesifik"},
+            {"id": "G07", "name": "Nafsu makan menurun", "category": "umum"},
+            {"id": "G08", "name": "Penurunan produksi susu", "category": "spesifik"},
+            {"id": "G09", "name": "Kepincangan/enggan berdiri", "category": "spesifik"},
+            {"id": "G10", "name": "Hewan gemetar", "category": "umum"},
+            {"id": "G11", "name": "Luka pada puting susu", "category": "spesifik"},
+            {"id": "G12", "name": "Penurunan berat badan", "category": "umum"}
+        ];
+        
+        // Initialize some functions
+        function loadSymptoms() {
+            // This would normally load from backend
+            console.log('Symptoms loaded');
+        }
+        
+        // Make functions globally available
+        window.performDiagnosis = performDiagnosis;
+        window.clearForm = clearForm;
+        window.viewHistory = viewHistory;
+        window.exportDiagnosis = exportDiagnosis;
+        window.saveDiagnosis = saveDiagnosis;
+        window.printDiagnosis = printDiagnosis;
+    </script>
+</body>
+</html>

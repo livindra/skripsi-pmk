@@ -1,0 +1,578 @@
+{% extends "base.html" %}
+
+{% block title %}Sistem Diagnosis PMK pada Sapi{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="hero-title">Sistem Pakar Diagnosis Penyakit Mulut dan Kuku (PMK) pada Sapi</h1>
+                <p class="hero-subtitle">Menggunakan Image Processing dan Metode Forward Chaining untuk diagnosa yang akurat dan cepat</p>
+                <a href="#" class="btn btn-secondary btn-lg" onclick="showTab('diagnosis'); return false;">
+                    <i class="fas fa-play-circle me-2"></i> Mulai Diagnosis
+                </a>
+            </div>
+            <div class="col-lg-4 text-center">
+                <i class="fas fa-cow" style="font-size: 8rem; opacity: 0.8;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Tabs -->
+<div class="container">
+    <!-- Home Tab -->
+        <!-- Confusion Matrix Tab -->
+        <div class="tab-content" id="confusion-matrix-tab" style="display: none;">
+            <div class="row">
+                <div class="col-12">
+                    <div class="card mt-4">
+                        <div class="card-header bg-warning">
+                            <i class="fas fa-table me-2"></i> Confusion Matrix Evaluasi Diagnosis
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <button class="btn btn-outline-primary" onclick="loadConfusionMatrix()">
+                                    <i class="fas fa-sync-alt me-2"></i> Tampilkan Confusion Matrix
+                                </button>
+                            </div>
+                            <div id="confusion-matrix-container">
+                                <div class="text-center py-3">
+                                    <div class="spinner-border text-warning" role="status" style="display:none;" id="confusion-matrix-loading">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2">Klik tombol di atas untuk menampilkan confusion matrix evaluasi diagnosis.</p>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt-3">
+                                <strong>Penjelasan:</strong> Confusion matrix menampilkan jumlah prediksi benar/salah untuk setiap kategori diagnosis. Baris = label sebenarnya, Kolom = prediksi sistem.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <div class="tab-content" id="home-tab" style="display: none;">
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number" id="total-diagnoses">0</div>
+                    <div class="stats-label">Total Diagnosis</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number" id="today-diagnoses">0</div>
+                    <div class="stats-label">Diagnosis Hari Ini</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number" id="avg-confidence">0%</div>
+                    <div class="stats-label">Rata-rata Akurasi</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Quick Start -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-play-circle me-2"></i> Mulai Diagnosis Cepat
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Diagnosa PMK dalam 3 Langkah Mudah</h5>
+                        <div class="row text-center mt-4">
+                            <div class="col-md-4 mb-4">
+                                <div class="p-3 border rounded h-100">
+                                    <div class="mb-3">
+                                        <i class="fas fa-upload fa-3x text-primary"></i>
+                                    </div>
+                                    <h6>1. Upload Gambar</h6>
+                                    <p class="small text-muted">Unggah gambar sapi untuk analisis otomatis gejala PMK</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-4">
+                                <div class="p-3 border rounded h-100">
+                                    <div class="mb-3">
+                                        <i class="fas fa-check-circle fa-3x text-primary"></i>
+                                    </div>
+                                    <h6>2. Pilih Gejala</h6>
+                                    <p class="small text-muted">Centang gejala yang teramati pada sapi</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-4">
+                                <div class="p-3 border rounded h-100">
+                                    <div class="mb-3">
+                                        <i class="fas fa-file-medical-alt fa-3x text-primary"></i>
+                                    </div>
+                                    <h6>3. Dapatkan Hasil</h6>
+                                    <p class="small text-muted">Terima diagnosis dan rekomendasi penanganan</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-4">
+                            <a href="#" class="btn btn-primary btn-lg" onclick="showTab('diagnosis'); return false;">
+                                <i class="fas fa-rocket me-2"></i> Mulai Diagnosis Sekarang
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Disease Distribution -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="fas fa-chart-pie me-2"></i> Distribusi Diagnosis
+                    </div>
+                    <div class="card-body">
+                        <div id="disease-chart">
+                            <div class="text-center py-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Memuat data...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Information Sidebar -->
+            <div class="col-lg-4">
+                <!-- Quick Facts -->
+                <div class="card mb-4">
+                    <div class="card-header bg-info">
+                        <i class="fas fa-lightbulb me-2"></i> Fakta Cepat PMK
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-3">
+                                <i class="fas fa-virus text-danger me-2"></i>
+                                <strong>Virus PMK</strong> dapat bertahan di lingkungan hingga 28 hari
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-tachometer-alt text-warning me-2"></i>
+                                Masa inkubasi: <strong>2-14 hari</strong>
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-temperature-high text-danger me-2"></i>
+                                Demam bisa mencapai <strong>41°C</strong>
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-syringe text-success me-2"></i>
+                                Vaksinasi efektif mencegah <strong>80-90%</strong> kasus
+                            </li>
+                            <li>
+                                <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                Mortalitas anak sapi: <strong>20-50%</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Recent Activity -->
+                <div class="card">
+                    <div class="card-header bg-success">
+                        <i class="fas fa-history me-2"></i> Aktivitas Terkini
+                    </div>
+                    <div class="card-body">
+                        <div id="recent-activity">
+                            <div class="text-center py-3">
+                                <div class="spinner-border spinner-border-sm text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2 small">Memuat aktivitas...</p>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <a href="#" class="btn btn-sm btn-outline-success" onclick="showTab('history'); return false;">
+                                Lihat Semua Riwayat
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Diagnosis Tab -->
+    <div class="tab-content" id="diagnosis-tab" style="display: none;">
+        <div class="row">
+            <!-- Left Column: Image Upload & Analysis -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-image me-2"></i> Analisis Gambar Sapi
+                    </div>
+                    <div class="card-body">
+                        <!-- Upload Area -->
+                        <div class="upload-area" id="upload-area">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h5>Drag & Drop Gambar Sapi</h5>
+                            <p class="text-muted">atau klik untuk memilih file</p>
+                            <p class="small">Format: JPG, PNG, GIF, BMP (Maks. 5MB)</p>
+                            <input type="file" id="image-input" accept="image/*" class="d-none">
+                            <button class="btn btn-primary mt-3" onclick="document.getElementById('image-input').click()">
+                                <i class="fas fa-folder-open me-2"></i> Pilih File Gambar
+                            </button>
+                        </div>
+                        
+                        <!-- Image Preview -->
+                        <div class="text-center mt-4">
+                            <img id="image-preview" class="image-preview" alt="Preview Gambar" style="display: none;">
+                        </div>
+                        
+                        <!-- Loading Spinner for Image Processing -->
+                        <div id="image-processing" class="text-center mt-4 loading-spinner" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Menganalisis gambar...</p>
+                        </div>
+                        
+                        <!-- Image Analysis Results -->
+                        <div id="image-analysis-results" style="display: none; margin-top: 20px;">
+                            <!-- Results will be inserted here by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column: Symptoms Selection -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-clipboard-check me-2"></i> Pilih Gejala yang Ditemukan
+                    </div>
+                    <div class="card-body">
+                        <!-- Auto-detected Symptoms -->
+                        <div id="auto-detected-symptoms" style="display: none; margin-bottom: 20px;">
+                            <!-- Auto-detected symptoms will be inserted here -->
+                        </div>
+                        
+                        <!-- Manual Symptoms Selection -->
+                        <h6 class="mb-3">
+                            <i class="fas fa-user-check me-2"></i> Pilih Gejala Tambahan:
+                        </h6>
+                        
+                        <!-- Loading Spinner for Symptoms -->
+                        <div id="symptoms-loading" class="text-center mb-4 loading-spinner" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Memuat daftar gejala...</p>
+                        </div>
+                        
+                        <!-- Symptoms Container -->
+                        <div id="symptoms-container">
+                            <!-- Symptoms will be loaded here by JavaScript -->
+                        </div>
+                        
+                        <!-- Additional Information -->
+                        <div class="mt-4">
+                            <label for="additional-notes" class="form-label">
+                                <i class="fas fa-info-circle me-2"></i> Informasi Tambahan:
+                            </label>
+                            <textarea id="additional-notes" class="form-control" rows="3" 
+                                      placeholder="Masukkan informasi tambahan seperti umur sapi, riwayat vaksinasi, jumlah ternak yang sakit, dll."></textarea>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="text-center mt-4">
+                            <button id="diagnose-btn" class="btn btn-primary btn-lg" onclick="performDiagnosis()" disabled>
+                                <i class="fas fa-stethoscope me-2"></i> Mulai Diagnosis
+                            </button>
+                            <button class="btn btn-outline-secondary btn-lg ms-2" onclick="clearForm()">
+                                <i class="fas fa-redo me-2"></i> Reset Form
+                            </button>
+                        </div>
+                        
+                        <!-- Loading Spinner for Diagnosis -->
+                        <div id="diagnosis-loading" class="text-center mt-4 loading-spinner" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Menganalisis gejala dan melakukan diagnosis...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Diagnosis Results -->
+        <div id="diagnosis-results" style="display: none; margin-top: 30px;">
+            <!-- Results will be displayed here by JavaScript -->
+        </div>
+    </div>
+
+    <!-- History Tab -->
+    <div class="tab-content" id="history-tab" style="display: none;">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-history me-2"></i> Riwayat Diagnosis
+            </div>
+            <div class="card-body">
+                <!-- Search and Filter -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" id="history-search" class="form-control" 
+                                   placeholder="Cari berdasarkan ID kasus, diagnosis, atau gejala...">
+                            <button id="clear-search" class="btn btn-outline-secondary" type="button">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <button class="btn btn-outline-primary" onclick="loadHistory()">
+                            <i class="fas fa-sync-alt me-2"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Loading Spinner for History -->
+                <div id="history-loading" class="text-center py-4 loading-spinner" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Memuat riwayat diagnosis...</p>
+                </div>
+                
+                <!-- Loading Spinner for History Detail -->
+                <div id="history-detail-loading" class="text-center py-4 loading-spinner" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Memuat detail diagnosis...</p>
+                </div>
+                
+                <!-- History List -->
+                <div id="history-list">
+                    <!-- History items will be loaded here by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Information Tab -->
+    <div class="tab-content" id="info-tab" style="display: none;">
+        <div class="row">
+            <!-- Main Information -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-info-circle me-2"></i> Informasi Lengkap Penyakit Mulut dan Kuku (PMK)
+                    </div>
+                    <div class="card-body">
+                        <h4>Apa itu PMK?</h4>
+                        <p>Penyakit Mulut dan Kuku (PMK) adalah penyakit viral yang sangat menular pada hewan berkuku belah seperti sapi, kerbau, kambing, domba, dan babi. Penyakit ini disebabkan oleh virus dari genus <em>Aphthovirus</em> dan dapat menyebabkan kerugian ekonomi yang signifikan pada industri peternakan.</p>
+                        
+                        <h4 class="mt-4">Gejala Klinis PMK pada Sapi:</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item">
+                                        <i class="fas fa-thermometer-full text-danger me-2"></i>
+                                        <strong>Demam tinggi</strong> (40-41°C)
+                                    </li>
+                                    <li class="list-group-item">
+                                        <i class="fas fa-tint text-danger me-2"></i>
+                                        <strong>Air liur berlebihan</strong> (salivasi)
+                                    </li>
+                                    <li class="list-group-item">
+                                        <i class="fas fa-utensils text-warning me-2"></i>
+                                        <strong>Penurunan nafsu makan</strong>
+                                    </li>
+                                    <li class="list-group-item">
+                                        <i class="fas fa-weight text-warning me-2"></i>
+                                        <strong>Penurunan berat badan</strong>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item">
+                                        <i class="fas fa-procedures text-danger me-2"></i>
+                                        <strong>Luka pada mulut dan lidah</strong>
+                                    </li>
+                                    <li class="list-group-item">
+                                        <i class="fas fa-shoe-prints text-danger me-2"></i>
+                                        <strong>Luka pada kuku</strong>
+                                    </li>
+                                    <li class="list-group-item">
+                                        <i class="fas fa-walking text-warning me-2"></i>
+                                        <strong>Kepincangan</strong>
+                                    </li>
+                                    <li class="list-group-item">
+                                        <i class="fas fa-tint-slash text-warning me-2"></i>
+                                        <strong>Penurunan produksi susu</strong>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <h4 class="mt-4">Penanganan dan Pencegahan:</h4>
+                        <div class="alert alert-success mt-3">
+                            <h5><i class="fas fa-shield-alt me-2"></i> Tindakan Pencegahan:</h5>
+                            <ul>
+                                <li><strong>Vaksinasi rutin</strong> setiap 6 bulan</li>
+                                <li><strong>Biosekuriti ketat</strong> di peternakan</li>
+                                <li><strong>Karantina ternak baru</strong> minimal 2 minggu</li>
+                                <li><strong>Desinfeksi kendaraan</strong> dan peralatan</li>
+                                <li><strong>Kontrol lalu lintas</strong> ternak</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="alert alert-warning mt-3">
+                            <h5><i class="fas fa-first-aid me-2"></i> Tindakan Penanganan:</h5>
+                            <ul>
+                                <li><strong>Isolasi hewan</strong> yang terinfeksi</li>
+                                <li>Berikan <strong>pakan lunak</strong> dan air bersih</li>
+                                <li>Perawatan luka dengan <strong>antiseptik</strong></li>
+                                <li><strong>Konsultasi</strong> dengan dokter hewan</li>
+                                <li><strong>Pelaporan</strong> ke dinas peternakan</li>
+                                <li><strong>Euthanasia</strong> pada kasus berat (sesuai protokol)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sidebar Information -->
+            <div class="col-lg-4">
+                <!-- Important Notice -->
+                <div class="card mb-4">
+                    <div class="card-header bg-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i> PENTING!
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-danger">
+                            <h6><i class="fas fa-skull-crossbones me-2"></i> Waspada!</h6>
+                            <p class="small">PMK dapat menyebabkan kematian pada anak sapi hingga 50%.</p>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <h6><i class="fas fa-phone-alt me-2"></i> Kontak Darurat</h6>
+                            <p class="small mb-1"><strong>Dinas Peternakan:</strong> 1500-xxx</p>
+                            <p class="small mb-1"><strong>Dokter Hewan:</strong> 0812-xxxx-xxxx</p>
+                            <p class="small mb-1"><strong>Posko PMK:</strong> 119</p>
+                            <p class="small"><strong>Hotline Kementan:</strong> 0811-111-111</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- System Information -->
+                <div class="card">
+                    <div class="card-header bg-info">
+                        <i class="fas fa-cogs me-2"></i> Tentang Sistem
+                    </div>
+                    <div class="card-body">
+                        <h6>Teknologi yang Digunakan:</h6>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2">
+                                <i class="fas fa-code me-2"></i>
+                                <strong>Flask</strong> - Web Framework
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-eye me-2"></i>
+                                <strong>OpenCV</strong> - Image Processing
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-brain me-2"></i>
+                                <strong>Forward Chaining</strong> - Expert System
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-database me-2"></i>
+                                <strong>SQLite</strong> - Database
+                            </li>
+                            <li>
+                                <i class="fas fa-paint-brush me-2"></i>
+                                <strong>Bootstrap 5</strong> - UI Framework
+                            </li>
+                        </ul>
+                        
+                        <hr>
+                        
+                        <h6>Fitur Utama:</h6>
+                        <ul class="small">
+                            <li>Analisis gambar otomatis</li>
+                            <li>Sistem pakar forward chaining</li>
+                            <li>Riwayat diagnosis lengkap</li>
+                            <li>Export laporan</li>
+                            <li>Statistik real-time</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize the application when the page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Show home tab by default
+        showTab('home');
+        
+        // Load initial data
+        loadStatistics();
+        // Add confusion matrix tab to navigation if not present
+        const nav = document.querySelector('.navbar-nav');
+        if (nav && !document.querySelector('[data-tab="confusion-matrix"]')) {
+            const li = document.createElement('li');
+            li.className = 'nav-item';
+            li.innerHTML = `<a class="nav-link" href="#" onclick="showTab('confusion-matrix'); return false;" data-tab="confusion-matrix"><i class="fas fa-table me-1"></i> Evaluasi</a>`;
+            nav.appendChild(li);
+        }
+    });
+</script>
+<script>
+// Load and render confusion matrix
+async function loadConfusionMatrix() {
+    const loading = document.getElementById('confusion-matrix-loading');
+    const container = document.getElementById('confusion-matrix-container');
+    if (loading) loading.style.display = 'block';
+    if (container) container.innerHTML = '';
+    try {
+        const response = await fetch('/api/confusion-matrix');
+        const data = await response.json();
+        if (data.success) {
+            const labels = data.data.labels;
+            const matrix = data.data.matrix;
+            // Build HTML table
+            let html = '<div class="table-responsive"><table class="table table-bordered table-sm align-middle text-center">';
+            html += '<thead><tr><th>Label\Prediksi</th>';
+            labels.forEach(l => { html += `<th>${l}</th>`; });
+            html += '</tr></thead><tbody>';
+            labels.forEach(truth => {
+                html += `<tr><th class="bg-light">${truth}</th>`;
+                labels.forEach(pred => {
+                    const val = (matrix[truth] && matrix[truth][pred]) ? matrix[truth][pred] : 0;
+                    html += `<td>${val}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = `<div class="alert alert-danger">Gagal memuat confusion matrix: ${data.error}</div>`;
+        }
+    } catch (e) {
+        container.innerHTML = `<div class="alert alert-danger">Error: ${e.message}</div>`;
+    } finally {
+        if (loading) loading.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}
