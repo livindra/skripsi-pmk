@@ -191,6 +191,48 @@ def process_image():
         # Convert processed image to base64
         processed_b64 = image_processor.bytes_to_base64(processed_bytes)
 
+        # Ambil gejala tambahan dari form-data (bisa berupa JSON string atau list)
+        additional_symptoms = request.form.get('additional_symptoms')
+        if additional_symptoms:
+            try:
+                import json as _json
+                if isinstance(additional_symptoms, str):
+                    additional_symptoms = _json.loads(additional_symptoms)
+            except Exception:
+                additional_symptoms = []
+        else:
+            additional_symptoms = []
+
+        # Gabungkan gejala hasil deteksi gambar dan gejala tambahan user
+        all_symptoms = list(set(detected_symptoms + additional_symptoms))
+
+        # Diagnosis dengan forward chaining
+        additional_info = {}  # Bisa diisi info lain jika perlu
+        diagnosis_result = expert_system.diagnose(all_symptoms, additional_info)
+
+        # Simpan ke tabel history
+        diagnosis_result['created_at'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        diagnosis_result['image_path'] = rel_image_path
+        try:
+            diagnosis_id = db.save_diagnosis(diagnosis_result)
+        except Exception as db_error:
+            logger.warning(f"Failed to save diagnosis to database: {str(db_error)}")
+            diagnosis_id = None
+
+        # Simpan analisis gambar ke diagnosis_image
+        analysis_id = None
+        try:
+            analysis_id = db.save_image_analysis({
+                'diagnosis_id': diagnosis_id,
+                'original_image': image_bytes,
+                'processed_image': processed_bytes,
+                'detected_symptoms': detected_symptoms,
+                'analysis_result': analysis,
+                'processing_time': 0.0
+            })
+        except Exception as db_err:
+            logger.error(f"Failed to save image analysis: {db_err}")
+
         # Get symptom names
         symptom_names = []
         for symptom_id in detected_symptoms:
@@ -206,9 +248,13 @@ def process_image():
                 'detected_symptom_names': symptom_names,
                 'analysis': analysis,
                 'detected_count': len(detected_symptoms),
-                'image_path': rel_image_path
+                'image_path': rel_image_path,
+                'diagnosis_id': diagnosis_id,
+                'analysis_id': analysis_id,
+                'all_symptoms': all_symptoms,
+                'diagnosis_result': diagnosis_result
             },
-            message="Image processed successfully"
+            message="Image processed and diagnosis completed"
         ))
         
     except Exception as e:

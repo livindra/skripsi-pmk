@@ -87,17 +87,7 @@ class Database:
                 FOREIGN KEY (diagnosis_id) REFERENCES history(id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ''')
-        # User feedback table
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS feedback (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                diagnosis_id VARCHAR(64),
-                accuracy_rating INT,
-                feedback_text TEXT,
-                submitted_date DATETIME,
-                FOREIGN KEY (diagnosis_id) REFERENCES history(id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-        ''')
+        # ...feedback table creation removed...
         conn.commit()
         conn.close()
         # Insert default data if tables are empty
@@ -240,7 +230,6 @@ class Database:
     def get_diagnosis_history(self, limit: int = 20) -> List[Dict]:
         """Get diagnosis history (full fields)"""
         conn = self.get_connection()
-        cursor = conn.cursor()
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
             "SELECT * FROM history ORDER BY created_at DESC LIMIT %s",
@@ -248,7 +237,23 @@ class Database:
         )
         history = cursor.fetchall()
         conn.close()
-        return history
+        # Parse diagnosis_result JSON string and merge fields to top-level for frontend compatibility
+        parsed_history = []
+        for item in history:
+            diag = {}
+            try:
+                diag = json.loads(item.get('diagnosis_result') or '{}')
+            except Exception:
+                pass
+            # Merge important fields to top-level
+            item['disease'] = diag.get('disease') or diag.get('diseases')
+            item['confidence'] = diag.get('confidence')
+            item['case_id'] = diag.get('case_id')
+            # Tanggal diagnosis: prioritaskan created_at, lalu date dari diagnosis_result
+            item['date'] = diag.get('created_at') or diag.get('date') or item.get('created_at')
+            item['created_at'] = diag.get('created_at') or item.get('created_at')
+            parsed_history.append(item)
+        return parsed_history
 
     def get_history(self, limit: int = 20):
         """Get diagnosis history (for compatibility with app.py)"""
@@ -310,12 +315,20 @@ class Database:
         today_count = cursor.fetchone()[0]
         
         # Disease distribution
-        cursor.execute("SELECT diseases, COUNT(*) as count FROM history GROUP BY diseases")
+        cursor.execute("SELECT diagnosis_result, COUNT(*) as count FROM history GROUP BY diagnosis_result")
         disease_stats = {row[0]: row[1] for row in cursor.fetchall()}
         
-        # Average confidence
-        cursor.execute("SELECT AVG(confidence) FROM history WHERE confidence > 0")
-        avg_confidence = cursor.fetchone()[0] or 0
+        # Average confidence (parse from JSON field)
+        cursor.execute("SELECT diagnosis_result FROM history")
+        confidences = []
+        for row in cursor.fetchall():
+            try:
+                data = json.loads(row[0])
+                if 'confidence' in data:
+                    confidences.append(float(data['confidence']))
+            except Exception:
+                pass
+        avg_confidence = sum(confidences) / len(confidences) if confidences else 0
         
         # Recent diagnoses (last 7 days)
         cursor.execute('''
@@ -325,7 +338,7 @@ class Database:
             GROUP BY day
             ORDER BY day
         ''')
-        weekly_stats = {row[0]: row[1] for row in cursor.fetchall()}
+        weekly_stats = {str(row[0]): row[1] for row in cursor.fetchall()}
         
         conn.close()
         
@@ -340,21 +353,28 @@ class Database:
     # Image analysis operations
     def save_image_analysis(self, analysis_data: Dict) -> int:
         """Save image analysis results"""
+        import uuid
         conn = self.get_connection()
         cursor = conn.cursor()
-        
-        cursor.execute('''
-            INSERT INTO image_analysis 
-            (diagnosis_id, detected_symptoms, analysis_result, processing_time)
-            VALUES (?, ?, ?, ?)
-        ''', (
+        analysis_id = str(uuid.uuid4())
+        params = (
+            analysis_id,
             analysis_data.get('diagnosis_id'),
+            analysis_data.get('original_image'),
+            analysis_data.get('processed_image'),
             json.dumps(analysis_data.get('detected_symptoms', [])),
             analysis_data.get('analysis_result'),
             analysis_data.get('processing_time')
-        ))
-        
-        analysis_id = cursor.lastrowid
+        )
+        print('DEBUG: save_image_analysis params:', params)
+        cursor.execute(
+            """
+            INSERT INTO diagnosis_image 
+            (id, diagnosis_id, original_image, processed_image, detected_symptoms, analysis_result, processing_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            params
+        )
         conn.commit()
         conn.close()
         return analysis_id
@@ -363,7 +383,7 @@ class Database:
         """Get image analysis by diagnosis ID"""
         conn = self.get_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM image_analysis WHERE diagnosis_id = ?", (diagnosis_id,))
+        cursor.execute("SELECT * FROM diagnosis_image WHERE diagnosis_id = %s", (diagnosis_id,))
         row = cursor.fetchone()
         conn.close()
         return dict(row) if row else None

@@ -1051,7 +1051,7 @@
                                     </div>
                                     <div class="card-body">
                                         <p><strong>ID Kasus:</strong> ${data.case_id || 'N/A'}</p>
-                                        <p><strong>Tanggal:</strong> ${data.date || 'N/A'}</p>
+                                        <p><strong>Tanggal:</strong> ${data.created_at || data.date || 'N/A'}</p>
                                         <p><strong>Aturan Digunakan:</strong> ${data.rule_used || 'Tidak ada'}</p>
                                     </div>
                                 </div>
@@ -1101,25 +1101,32 @@
                     
                     let historyHTML = '';
                     history.forEach(item => {
+                        let diag = {};
+                        try {
+                            diag = JSON.parse(item.diagnosis_result || '{}');
+                        } catch (e) {}
+                        let confidence = diag.confidence || '-';
+                        let disease = diag.disease || diag.diseases || '-';
+                        let case_id = diag.case_id || '-';
+                        let created_at = diag.created_at || item.created_at || '-';
                         let confidenceColor = 'bg-secondary';
-                        if (item.confidence >= 80) confidenceColor = 'bg-success';
-                        else if (item.confidence >= 60) confidenceColor = 'bg-warning';
-                        else if (item.confidence > 0) confidenceColor = 'bg-danger';
-                        
+                        if (confidence >= 80) confidenceColor = 'bg-success';
+                        else if (confidence >= 60) confidenceColor = 'bg-warning';
+                        else if (confidence > 0) confidenceColor = 'bg-danger';
                         historyHTML += `
-                            <div class="history-item" onclick="viewHistory(${item.id})">
+                            <div class="history-item" onclick="viewHistory('${item.id}')">
                                 <div class="d-flex justify-content-between">
                                     <div>
-                                        <h6 class="mb-1">${item.disease}</h6>
+                                        <h6 class="mb-1">${disease}</h6>
                                         <p class="text-muted mb-0">
-                                            <small><i class="far fa-calendar me-1"></i> ${item.date}</small>
-                                            <small class="ms-3"><i class="fas fa-hashtag me-1"></i> ${item.case_id}</small>
+                                            <small><i class="far fa-calendar me-1"></i> ${created_at}</small>
+                                            <small class="ms-3"><i class="fas fa-hashtag me-1"></i> ${case_id}</small>
                                         </p>
                                     </div>
                                     <div class="text-end">
-                                        <span class="badge ${confidenceColor} confidence-badge">${item.confidence}%</span>
+                                        <span class="badge ${confidenceColor} confidence-badge">${confidence}%</span>
                                         <div class="mt-2">
-                                            <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); exportDiagnosis(${item.id})">
+                                            <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); exportDiagnosis('${item.id}')">
                                                 <i class="fas fa-download"></i>
                                             </button>
                                         </div>

@@ -1,4 +1,9 @@
-**struktur folder**
+**Struktur Folder & Dataset**
+### Dataset
+
+- **datasets/FMD/**: berisi foto sapi yang terkena penyakit PMK (Penyakit Mulut dan Kuku)
+- **datasets/Healthy/**: berisi foto sapi sehat
+
 pmk_project/
 │
 ├── app.py                      # Main Flask application
